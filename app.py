@@ -39,3 +39,8 @@ def add_css():
 
     st.markdown("""
     <style>
+
+        /* Your complete CSS code goes here */
+
+    </style>
+    """, unsafe_allow_html=True)
