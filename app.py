@@ -186,13 +186,13 @@ def main():
         )
 
         counts = [
-            ("Total Courses", safe_len(data, "courses"), "Course records in current dataset"),
-            ("Total Students", safe_len(data, "students"), "Student records in current dataset"),
-            ("Exam / Course Records", safe_len(data, "courses"), "Courses available for scheduling"),
-            ("Lab / Room Records", safe_len(data, "rooms"), "Available rooms and labs"),
-            ("Available Time Slots", safe_len(data, "time_slots"), "Scheduling periods supplied", ),
+            ("Total Courses", safe_len(data, "courses"), "Course records in current dataset", "📚"),
+            ("Total Students", safe_len(data, "students"), "Student records in current dataset", "👥"),
+            ("Exam / Course Records", safe_len(data, "courses"), "Courses available for scheduling", "🗓️"),
+            ("Lab / Room Records", safe_len(data, "rooms"), "Available rooms and labs", "🧪"),
+            ("Available Time Slots", safe_len(data, "time_slots"), "Scheduling periods supplied", "🕒"),
             ("Scheduling Status", "Ready" if best is None else ("Valid" if sum(report.values()) == 0 else "Review"),
-             "Generate a schedule to validate constraints"),
+             "Generate a schedule to validate constraints", "🛡️"),
         ]
         cols = st.columns(6)
         for col, item in zip(cols, counts):
