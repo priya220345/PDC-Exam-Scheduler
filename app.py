@@ -1,19 +1,10 @@
-"""PDC Project: main app file. Run with:  streamlit run app.py
-
-This file only handles the screen. The scheduling logic is in scheduler.py,
-and sequential/parallel execution is in parallel_solver.py.
-"""
 import os
-
 import pandas as pd
 import streamlit as st
-
 from benchmark import compare
 from data_generator import SIZES, generate
 from parallel_solver import run
 from scheduler import COLUMNS, build_problem, to_table, validate
-
-
 def sidebar():
     """Settings chosen by the user."""
     side = st.sidebar
@@ -33,7 +24,6 @@ def sidebar():
         side.warning(f"Only {tasks} workers can be busy. Increase independent searches to use all {workers}.")
     return size, workers, tasks, steps
 
-
 def input_tab(size):
     """Start with sample data; an uploaded CSV replaces the matching table."""
     data = generate(size)
@@ -52,8 +42,6 @@ def input_tab(size):
             st.download_button("Download this table", data[name].to_csv(index=False),
                                f"{name}.csv", "text/csv", key=f"download_{name}")
     return data
-
-
 def overview_tab(data, problem):
     st.write("This project makes a timetable for exams and labs, and compares "
              "sequential and parallel execution.")
@@ -73,7 +61,6 @@ def overview_tab(data, problem):
     st.write("**Hard rules:** no student, room or instructor clashes, room capacity is not exceeded, "
              "and labs are held in lab rooms.")
     st.write("**Soft goals:** fewer back-to-back sessions and gaps, and an even spread of sessions.")
-
 
 def generate_tab(problem, workers, tasks, steps):
     st.write("Both buttons run the same searches. Parallel shares them between processes.")
@@ -103,7 +90,6 @@ def generate_tab(problem, workers, tasks, steps):
         third.metric("Soft penalty (lower is better)", f"{st.session_state.best['penalty']:.1f}")
         st.success("Timetable ready. Open the Validation and Final results tabs.")
 
-
 def validation_tab(report):
     if sum(report.values()) == 0:
         st.success("Valid timetable: all hard rules are satisfied.")
@@ -112,7 +98,6 @@ def validation_tab(report):
     rows = [{"Check": check, "Violations": count, "Status": "Pass" if count == 0 else "Fail"}
             for check, count in report.items()]
     st.dataframe(pd.DataFrame(rows), hide_index=True)
-
 
 def performance_tab(problem, data, workers, tasks, steps):
     st.write("Runs the sequential version, then 1, 2, 4 and your chosen number of workers.")
@@ -138,7 +123,6 @@ def performance_tab(problem, data, workers, tasks, steps):
     right.line_chart(parallel, x="workers", y=["speedup", "ideal"])
     st.caption("Speedup = sequential time / parallel time. Efficiency = speedup / workers × 100. "
                "Starting processes takes time, so small jobs can be slower in parallel.")
-
 
 def results_tab(table, data):
     # Add readable names next to the ID codes
@@ -187,7 +171,6 @@ def results_tab(table, data):
     grid.columns = [f"Day {day}" for day in grid.columns]
     st.dataframe(grid)
 
-
 def main():
     st.set_page_config(page_title="Exam Timetable Optimizer", layout="wide")
     st.title("Parallel Exam Timetable and Lab Allocation Optimizer")
@@ -232,7 +215,6 @@ def main():
         validation_tab(validate(table, problem, data))
     with tabs[5]:
         results_tab(table, data)
-
 
 # Required: worker processes import this file and must not start the app again
 if __name__ == "__main__":
