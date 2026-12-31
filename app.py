@@ -1,4 +1,4 @@
-"""Streamlit dashboard. Run with:  streamlit run app.py
+"""PDC Project: main app file. Run with:  streamlit run app.py
 
 This file only handles the screen. The scheduling logic is in scheduler.py,
 and sequential/parallel execution is in parallel_solver.py.
@@ -19,7 +19,7 @@ def sidebar():
     side = st.sidebar
     side.header("Settings")
     size = side.selectbox("Sample dataset", list(SIZES), index=1, format_func=str.title)
-    workers = side.selectbox("Parallel workers", [1, 2, 4, 8], index=2,
+    workers = side.selectbox("Parallel workers", [1, 2, 4, 8, 10, 12, 14, 16], index=2,
                              help="Number of processes working at the same time.")
     tasks = side.slider("Independent searches", 4, 32, 8,
                         help="Each search starts with a different random seed. The best one wins.")
@@ -29,6 +29,8 @@ def sidebar():
     side.caption(f"This computer has {cores} CPU core(s).")
     if workers > cores:
         side.warning("More workers than cores may not make it faster.")
+    if workers > tasks:
+        side.warning(f"Only {tasks} workers can be busy. Increase independent searches to use all {workers}.")
     return size, workers, tasks, steps
 
 
@@ -53,22 +55,24 @@ def input_tab(size):
 
 
 def overview_tab(data, problem):
-    labels = ["Courses", "Students", "Rooms and labs", "Instructors", "Time slots"]
-    names = ["courses", "students", "rooms", "instructors", "time_slots"]
-    for column, label, name in zip(st.columns(5), labels, names):
-        column.metric(label, len(data[name]))
-    st.metric("Sessions to schedule (exams + lab batches)", len(problem["events"]))
+    st.write("This project makes a timetable for exams and labs, and compares "
+             "sequential and parallel execution.")
+    col1, col2, col3, col4, col5 = st.columns(5)
+    col1.metric("Courses", len(data["courses"]))
+    col2.metric("Students", len(data["students"]))
+    col3.metric("Rooms and labs", len(data["rooms"]))
+    col4.metric("Instructors", len(data["instructors"]))
+    col5.metric("Sessions to schedule", len(problem["events"]))
 
-    st.subheader("How to use")
-    st.markdown("1. Choose settings in the sidebar.\n"
-                "2. Open **Generate** and run a scheduler.\n"
-                "3. Check **Validation**, then view **Final results**.\n"
-                "4. Open **Performance** to compare sequential and parallel speed.")
-    left, right = st.columns(2)
-    left.info("**Hard rules (must hold):** no student, room or instructor clashes; "
-              "room capacity respected; labs held in lab rooms.")
-    right.info("**Soft goals (preferred):** fewer back-to-back sessions and gaps; "
-               "sessions spread evenly.")
+    st.subheader("Steps")
+    st.markdown("1. Choose the settings in the sidebar.\n"
+                "2. Go to the Generate tab and run the scheduler.\n"
+                "3. Check the Validation and Final results tabs.\n"
+                "4. Go to the Performance tab to compare the speed.")
+    st.subheader("Rules")
+    st.write("**Hard rules:** no student, room or instructor clashes, room capacity is not exceeded, "
+             "and labs are held in lab rooms.")
+    st.write("**Soft goals:** fewer back-to-back sessions and gaps, and an even spread of sessions.")
 
 
 def generate_tab(problem, workers, tasks, steps):
@@ -105,7 +109,7 @@ def validation_tab(report):
         st.success("Valid timetable: all hard rules are satisfied.")
     else:
         st.error("Invalid timetable. Add time slots, rooms or instructors, or increase the search steps.")
-    rows = [{"Check": check, "Violations": count, "Status": "✅ Pass" if count == 0 else "❌ Fail"}
+    rows = [{"Check": check, "Violations": count, "Status": "Pass" if count == 0 else "Fail"}
             for check, count in report.items()]
     st.dataframe(pd.DataFrame(rows), hide_index=True)
 
@@ -144,16 +148,28 @@ def results_tab(table, data):
     view["course_name"] = view["course_id"].map(course_names)
     view["instructor"] = view["instructor_id"].map(staff_names)
 
-    # Filters: an empty box means "show all"
-    filters = {"day": "Day", "course_id": "Course", "room_id": "Room", "instructor": "Instructor", "type": "Type"}
-    for box, (column, label) in zip(st.columns(5), filters.items()):
-        chosen = box.multiselect(label, sorted(view[column].unique()), key=f"filter_{column}")
-        if chosen:
-            view = view[view[column].isin(chosen)]
-    student = st.text_input("Find one student's timetable (student ID)", key="student").strip()
+    # Filters (if nothing is selected, everything is shown)
+    col1, col2, col3 = st.columns(3)
+    days = col1.multiselect("Day", sorted(view["day"].unique()), key="filter_day")
+    courses = col2.multiselect("Course", sorted(view["course_id"].unique()), key="filter_course_id")
+    rooms = col3.multiselect("Room", sorted(view["room_id"].unique()), key="filter_room_id")
+    col4, col5, col6 = st.columns(3)
+    teachers = col4.multiselect("Instructor", sorted(view["instructor"].unique()), key="filter_instructor")
+    types = col5.multiselect("Type", ["Exam", "Lab"], key="filter_type")
+    student = col6.text_input("Student ID", key="student").strip().lower()
+
+    if days:
+        view = view[view["day"].isin(days)]
+    if courses:
+        view = view[view["course_id"].isin(courses)]
+    if rooms:
+        view = view[view["room_id"].isin(rooms)]
+    if teachers:
+        view = view[view["instructor"].isin(teachers)]
+    if types:
+        view = view[view["type"].isin(types)]
     if student:
-        wanted = student.lower()
-        view = view[view.student_ids.apply(lambda ids: wanted in ids.lower().split(";"))]
+        view = view[view["student_ids"].apply(lambda ids: student in ids.lower().split(";"))]
 
     if view.empty:
         st.warning("No sessions match these filters.")
@@ -173,9 +189,9 @@ def results_tab(table, data):
 
 
 def main():
-    st.set_page_config(page_title="Exam Timetable Optimizer", page_icon="📅", layout="wide")
-    st.title("📅 Parallel Exam Timetable & Lab Allocation Optimizer")
-    st.caption("Builds exam and lab schedules, and compares one process with many.")
+    st.set_page_config(page_title="Exam Timetable Optimizer", layout="wide")
+    st.title("Parallel Exam Timetable and Lab Allocation Optimizer")
+    st.caption("Parallel and Distributed Computing project")
     size, workers, tasks, steps = sidebar()
 
     tabs = st.tabs(["Overview", "Input data", "Generate", "Validation", "Performance", "Final results"])
