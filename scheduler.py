@@ -2,11 +2,9 @@
 import math, random
 import numpy as np
 import pandas as pd
-
 COLUMNS = {"courses": ["course_id", "course_name", "instructor_id", "has_lab"],
            "students": ["student_id", "group", "courses"], "rooms": ["room_id", "capacity", "type"],
            "instructors": ["instructor_id", "name"], "time_slots": ["slot_id", "day", "period", "time"]}
-
 def build_problem(data):
     """Turn the tables into a list of events (exams and lab batches)."""
     for name, cols in COLUMNS.items():
